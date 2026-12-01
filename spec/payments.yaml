@@ -8,9 +8,19 @@ info:
     with a payment instrument, following it through to a terminal outcome, and managing
     saved card tokens. The long-form integration guides are published alongside this
     reference.
+
+    The guides start at
+    [api-docs.gopay.com/en/docs/00-overview](https://api-docs.gopay.com/en/docs/00-overview).
+    The endpoint the merchant implements to receive events is described by the
+    [webhooks specification](https://api-docs.gopay.com/spec/en/webhooks.yaml).
+    [llms.txt](https://api-docs.gopay.com/llms.txt) lists the guides and this reference as Markdown,
+    and both specifications as OpenAPI documents, for tools that read them.
   contact:
     name: GoPay technical support
     email: integration@gopay.com
+externalDocs:
+  description: 'The integration guides, the API reference and both specifications, listed for tools that read them'
+  url: 'https://api-docs.gopay.com/llms.txt'
 servers:
   - url: 'https://gw.sandbox.gopay.com/gp-gw/api/4.0'
     description: Sandbox
@@ -273,6 +283,8 @@ paths:
         Returns the data needed to display a QR code for settling the payment by bank transfer.
 
         The response carries the amount, the recipient bank account, and the generated image as a base64 string under the regional format applicable to the payment's currency and recipient country. Requesting a QR code extends the payment's initial timeout to four days and does not change the payment state.
+
+        QR payment is available only for payments in `CZK` and `EUR`. For a payment in another currency the response is `409`.
       operationId: get-payments-payment_id-qr-payment-info
       parameters:
         - name: format
@@ -488,10 +500,14 @@ paths:
         full refund, or to a lower value for a partial refund. A payment can be refunded
         repeatedly until the sum of its refunds reaches the original amount. A request that would
         take the total above the payment amount is rejected with `400`.
+
+        A card refund is returned in state `REQUESTED` and settles later. A refund of any other
+        payment method settles at once and is returned in state `SUCCESS`. A payment can have one
+        `REQUESTED` refund at a time; a further refund issued before it finishes is rejected with `409`.
       operationId: post-payments-payment_id-refunds
       responses:
         '201':
-          description: The new refund
+          description: 'The new refund, in state `REQUESTED` for a card payment or `SUCCESS` for any other payment method'
           content:
             application/json:
               schema:
@@ -1336,7 +1352,7 @@ components:
             'payment:read': 'Read payments and the resources built on them'
             'event:read': Read the eshop's events
             'shared:read': 'Read public resources such as public keys, URLs and values derived from the request'
-          tokenUrl: /oauth2/token
+          tokenUrl: /gp-gw/api/4.0/oauth2/token
       description: |-
         Authorizes the merchant's server using `client_id:client_secret`.
         The secret and the JWT must never leave the merchant's server.
@@ -1344,7 +1360,7 @@ components:
       type: oauth2
       flows:
         clientCredentials:
-          tokenUrl: /oauth2/token
+          tokenUrl: /gp-gw/api/4.0/oauth2/token
           scopes:
             'payment:read': Read the payment
             'payment:charge': Charge the payment
@@ -1552,9 +1568,9 @@ components:
                     type: final
                 merchantDisplayName: GoPay Czech
                 merchantIdentifier: '8398119642'
-                applepayVersion: 6
+                applePayVersion: 6
             properties:
-              applepayVersion:
+              applePayVersion:
                 description: Apple Pay JS API version the request is built for
                 type: integer
                 examples:
@@ -1769,7 +1785,7 @@ components:
             type: object
             x-examples:
               Example 1:
-                applepayVersion: 6
+                applePayVersion: 6
                 merchantIdentifier: merchant.com.gopay.demo
                 applePayPaymentRequest:
                   merchantCapabilities:
@@ -1792,7 +1808,7 @@ components:
                       amount: '5.00'
                       type: final
             properties:
-              applepayVersion:
+              applePayVersion:
                 description: Apple Pay JS API version the request is built for
                 type: integer
                 examples:
@@ -1965,6 +1981,7 @@ components:
         - eyJraWQiOiJzaWduLTIwMjYtMDIiLCJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwic2NvcGUiOiJwYXltZW50OndyaXRlIHBheW1lbnQ6cmVhZCIsImRvbWFpbiI6Im1lcmNoYW50IiwiaWF0IjoxNzczMzE5NTkzLCJleHAiOjE3NzMzMjA0OTN9.WlrmAZT9FLeuaHz9Gp79HeAZh8S0AtYEXbu4pOghXt4f3qv6xNHa8XX3AlvcnN3dKHD8VYWtVhLiUY2DFpGnKZQN97DY91lrStimpRSX9AY5xtOB1sZzNayEpu6MjspVv6IlNrcl2YHYFgqIN1GdFUCKCFetW9Vrm3IjSQCxWA7abo5XqxJyTP_ue7ybSz7y4xiUFNH8cIKpX0PEV3svyoXnbE58UEVktzIWsLA1PnjhtFcxsWT5y1Y_bR8OVxUVTiS0TfMoA1ETQ9ybI7IbX3sttzXnRfnwsn0iS5g96NrrJh2wDvSFQ2fwO_xO-VYl6dHI8tkGDV7JYvFOZ_i7uw
     Payment-Create-Request:
       type: object
+      additionalProperties: false
       title: Payment Create Request
       description: Representation of a request for a new payment
       properties:
@@ -2046,6 +2063,7 @@ components:
         - CZK
     Additional-Param:
       type: object
+      additionalProperties: false
       title: Additional Parameter
       description: 'An additional payment parameter. `name` and `value` together may not exceed 511 characters'
       properties:
@@ -2186,6 +2204,7 @@ components:
             - ps_4d2f9a51b7e30c68a1c5e9f03b7d2e46
     Customer:
       type: object
+      additionalProperties: false
       description: Customer details associated with the payment. The email address is required as it is used for authentication and notification purposes.
       properties:
         email:
@@ -2228,13 +2247,14 @@ components:
         postal_code:
           type: string
           description: Customer address ZIP (postal code)
-          maxLength: 128
+          maxLength: 64
           examples:
             - '10000'
         country_code:
           type: string
-          description: 'Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3)'
-          maxLength: 128
+          description: 'Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3). Any other value is rejected with `400`'
+          minLength: 3
+          maxLength: 3
           examples:
             - CZE
         customer_id:
@@ -2269,6 +2289,7 @@ components:
       title: Customer
     Payment-Callback:
       type: object
+      additionalProperties: false
       title: Payment Callback
       description: 'Object holding URLs for callback purposes related to a payment. Each URL is an absolute `http` or `https` URL of at most 512 characters'
       properties:
@@ -2276,9 +2297,13 @@ components:
           type: string
           maxLength: 512
           description: >-
-            URL that receives notifications about the payment. Optional: when it is omitted, notifications go
-            to the notification URL configured for the eshop, and an eshop with none configured receives no
-            notification. When present, it must not be empty
+            URL that receives notifications about the payment. When the payment state changes, GoPay sends
+            it a `GET` request with the payment `id` as a query parameter and an empty body; the merchant's
+            server then reads the payment to learn the new state. Webhook events are not sent here: they go
+            to the notification endpoint configured for the eshop. Optional: when it is omitted, notifications
+            go to the notification URL configured for the eshop, a setting separate from the notification
+            endpoint; an eshop with none configured receives no notification. When present, it must not be
+            empty
           examples:
             - 'https://example.com/notify'
         return_url:
@@ -2345,6 +2370,7 @@ components:
           PAYMENT_CARD: '#/components/schemas/Payment-Card-Charge-Data'
     Payment-Charge-Input:
       type: object
+      additionalProperties: false
       title: Payment Charge Input
       description: Model holding all data necessary to perform a payment charge
       required:
@@ -2361,6 +2387,7 @@ components:
       description: 'The values of the field that selects the case of [Payment Charge Data](#/schemas/Payment-Charge-Data)'
     Payment-Card-Charge-Data:
       type: object
+      additionalProperties: false
       title: Payment Card Charge Data
       description: 'The `PAYMENT_CARD` variant of the [Payment Charge Data](#/schemas/Payment-Charge-Data) union. Holds the card input, the browser data and the 3-D Secure preference.'
       required:
@@ -2405,6 +2432,7 @@ components:
       description: 'The values of the field that selects the case of [Payment Card Input](#/schemas/Payment-Card-Input)'
     Card-Token-Input:
       type: object
+      additionalProperties: false
       title: Card Token Input
       description: 'The `CARD_TOKEN` variant of the [Payment Card Input](#/schemas/Payment-Card-Input) union. Carries a saved card token'
       required:
@@ -2437,6 +2465,11 @@ components:
     Google-Pay-Input:
       type: object
       additionalProperties: true
+      required:
+        - input_type
+        - protocolVersion
+        - signature
+        - signedMessage
       title: Google Pay Input
       description: |-
         The `GOOGLE_PAY` variant of the [Payment Card Input](#/schemas/Payment-Card-Input) union. Carries the payment data returned by Google Pay.
@@ -2460,6 +2493,7 @@ components:
             - MEQCIH6Q4OwQ0jAceFEkGF0JID6sJNXxOEi4r+mA7biRxqBQAiAondqoUpU/bdsrAOpZIsrHQS9nwiiNwOrr24RyPeHA0Q==
         intermediateSigningKey:
           type: object
+          additionalProperties: true
           description: Intermediate signing key from Google used to verify the signature
           properties:
             signedKey:
@@ -2573,6 +2607,7 @@ components:
         - FIOBCZPP
     Browser-Data:
       type: object
+      additionalProperties: false
       title: Browser Data
       description: Customer browser data collected for 3-D Secure authentication purposes. This data is forwarded to the card issuer during the authentication flow.
       required:
@@ -2598,16 +2633,19 @@ components:
             - -60
         screen_width:
           type: integer
+          minimum: 0
           description: Width of the customer's screen in pixels
           examples:
             - 434
         screen_height:
           type: integer
+          minimum: 0
           description: Height of the customer's screen in pixels
           examples:
             - 965
         color_depth:
           type: integer
+          minimum: 0
           description: Color depth of the customer's screen in bits
           examples:
             - 24
@@ -2869,6 +2907,10 @@ components:
         - `AUTHENTICATED_FRICTIONLESS` - The customer was authenticated without a challenge (frictionless flow)
         - `NOT_AUTHENTICATED` - The 3-D Secure authentication was not completed
         - `FAILED` - The 3-D Secure authentication failed
+
+        The state describes the authentication only, not the payment. `AUTHENTICATED_FRICTIONLESS` and
+        `AUTHENTICATED_CHALLENGE` do not mean that the payment succeeded: the charge can still be
+        declined after the authentication. Only a charge in state `SUCCEEDED` confirms the payment.
       examples:
         - CREATED
     QR-Payment-Details:
@@ -3034,11 +3076,12 @@ components:
             - '{QR code in base64}'
         mnb_qr:
           type: string
-          description: 'QR code in the MNB (Magyar Nemzeti Bank) format, commonly used in Hungary. Encoded as a base64 image in the requested format.'
+          description: 'QR code in the MNB (Magyar Nemzeti Bank) format, commonly used in Hungary. Encoded as a base64 image in the requested format. The API does not return it yet.'
           examples:
             - '{QR code in base64}'
     Token-Create-Request:
       type: object
+      additionalProperties: false
       title: Token Create Request
       description: Request body for creating a card token. Contains the encrypted card data.
       required:
@@ -3283,6 +3326,7 @@ components:
       title: Encrypted Card Input
       description: 'The `ENCRYPTED_CARD` variant of the [Payment Card Input](#/schemas/Payment-Card-Input) union. Carries a card the customer entered, encrypted by the GoPay client SDK. Single-use and valid for ten minutes.'
       type: object
+      additionalProperties: false
       required:
         - input_type
         - payload
@@ -3300,6 +3344,7 @@ components:
       title: Refund Create Request
       description: The amount to refund from a paid payment
       type: object
+      additionalProperties: false
       required:
         - amount
       properties:
@@ -3365,6 +3410,7 @@ components:
     Recurrence-Schedule:
       title: Recurrence Schedule
       type: object
+      additionalProperties: false
       description: How often an `AUTO` recurrence creates a payment
       required:
         - period
@@ -3691,14 +3737,14 @@ components:
           type: string
           minLength: 1
           description: Customer address ZIP (postal code)
-          maxLength: 128
+          maxLength: 64
           examples:
             - '10000'
         country_code:
           type: string
-          minLength: 1
-          description: 'Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3)'
-          maxLength: 128
+          description: 'Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3). Any other value is rejected with `400`'
+          minLength: 3
+          maxLength: 3
           examples:
             - CZE
         customer_id:
@@ -3724,7 +3770,7 @@ components:
           type: string
           minLength: 1
           maxLength: 512
-          description: 'URL that receives notifications about the payment. An absolute `http` or `https` URL'
+          description: 'URL that receives notifications about the payment: a `GET` request with the payment `id` as a query parameter, sent when the payment state changes. Webhook events go to the notification endpoint configured for the eshop instead. An absolute `http` or `https` URL'
           examples:
             - 'https://example.com/notify'
         return_url:
@@ -3796,6 +3842,7 @@ components:
       title: Link Create Request
       description: The payment data a new payment link carries, its lifetime, and whether it may be used more than once
       type: object
+      additionalProperties: false
       required:
         - payment
       properties:
@@ -3873,6 +3920,7 @@ components:
         - USED
     Payment-From-Link-Request:
       type: object
+      additionalProperties: false
       title: Payment From Link Request
       description: >-
         Representation of a payment created from a payment link. The same data is used for every
@@ -3946,6 +3994,7 @@ components:
       title: Validate Merchant Request
       description: The Apple Pay merchant validation request
       type: object
+      additionalProperties: false
       required:
         - validationUrl
       properties:

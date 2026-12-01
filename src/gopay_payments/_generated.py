@@ -117,7 +117,7 @@ class Customer(TypedDict):
     """
     country_code: NotRequired[str]
     """
-    Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3)
+    Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3). Any other value is rejected with `400`
     """
     customer_id: NotRequired[str]
     """
@@ -132,7 +132,7 @@ class PaymentCallback(TypedDict):
 
     notification_url: NotRequired[str]
     """
-    URL that receives notifications about the payment. Optional: when it is omitted, notifications go to the notification URL configured for the eshop, and an eshop with none configured receives no notification. When present, it must not be empty
+    URL that receives notifications about the payment. When the payment state changes, GoPay sends it a `GET` request with the payment `id` as a query parameter and an empty body; the merchant's server then reads the payment to learn the new state. Webhook events are not sent here: they go to the notification endpoint configured for the eshop. Optional: when it is omitted, notifications go to the notification URL configured for the eshop, a setting separate from the notification endpoint; an eshop with none configured receives no notification. When present, it must not be empty
     """
     return_url: str
     """
@@ -235,15 +235,15 @@ class GooglePayInput(TypedDict):
     See [Payment Data Cryptography](https://developers.google.com/pay/api/web/guides/resources/payment-data-cryptography) in Google Pay documentation for details.
     """
 
-    input_type: NotRequired[Literal["GOOGLE_PAY"]]
+    input_type: Literal["GOOGLE_PAY"]
     """
     Always `GOOGLE_PAY`
     """
-    protocolVersion: NotRequired[str]
+    protocolVersion: str
     """
     Version of the Google Pay API protocol used to encrypt the payment data
     """
-    signature: NotRequired[str]
+    signature: str
     """
     Digital signature of the payment data
     """
@@ -251,7 +251,7 @@ class GooglePayInput(TypedDict):
     """
     Intermediate signing key from Google used to verify the signature
     """
-    signedMessage: NotRequired[str]
+    signedMessage: str
     """
     JSON-encoded string containing the encrypted payment data
     """
@@ -406,6 +406,10 @@ The lifecycle state of an EMV 3-D Secure authentication.
 - `AUTHENTICATED_FRICTIONLESS` - The customer was authenticated without a challenge (frictionless flow)
 - `NOT_AUTHENTICATED` - The 3-D Secure authentication was not completed
 - `FAILED` - The 3-D Secure authentication failed
+
+The state describes the authentication only, not the payment. `AUTHENTICATED_FRICTIONLESS` and
+`AUTHENTICATED_CHALLENGE` do not mean that the payment succeeded: the charge can still be
+declined after the authentication. Only a charge in state `SUCCEEDED` confirms the payment.
 """
 
 
@@ -493,7 +497,7 @@ class QRCodeList(TypedDict):
     """
     mnb_qr: NotRequired[str]
     """
-    QR code in the MNB (Magyar Nemzeti Bank) format, commonly used in Hungary. Encoded as a base64 image in the requested format.
+    QR code in the MNB (Magyar Nemzeti Bank) format, commonly used in Hungary. Encoded as a base64 image in the requested format. The API does not return it yet.
     """
 
 
@@ -751,7 +755,7 @@ class CustomerOverride(TypedDict):
     """
     country_code: NotRequired[str]
     """
-    Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3)
+    Customer country code according to [ISO 3166-1 alpha-3](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3). Any other value is rejected with `400`
     """
     customer_id: NotRequired[str]
     """
@@ -766,7 +770,7 @@ class CallbackOverride(TypedDict):
 
     notification_url: NotRequired[str]
     """
-    URL that receives notifications about the payment. An absolute `http` or `https` URL
+    URL that receives notifications about the payment: a `GET` request with the payment `id` as a query parameter, sent when the payment state changes. Webhook events go to the notification endpoint configured for the eshop instead. An absolute `http` or `https` URL
     """
     return_url: NotRequired[str]
     """
