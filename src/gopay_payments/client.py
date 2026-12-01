@@ -434,8 +434,10 @@ class GoPayClient:
     def refund_payment(self, payment_id: str, params: RefundCreateRequest) -> RefundDetails:
         """Refund a payment, fully or partially. ``POST /payments/{payment_id}/refunds``
 
-        The refund comes back ``REQUESTED`` — accepted, not settled. Follow it with
-        :meth:`await_refund_state`.
+        A card refund comes back ``REQUESTED`` — accepted, not settled; follow it with
+        :meth:`await_refund_state`. A refund of any other payment method settles at once and
+        comes back ``SUCCESS``. A payment has one ``REQUESTED`` refund at a time: another refund
+        issued before it finishes is rejected with ``409``.
 
         :param params: ``{"amount": ...}`` in the smallest currency unit.
         """

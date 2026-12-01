@@ -115,10 +115,11 @@ jobs:
             exit "$status"
           fi
           cat "$notes"
-          # The release config keeps internal links out of new changelog sections; an older section
-          # can still have them, and a release is public.
-          if grep -qE 'bitbucket\.org|atlassian\.net' "$notes"; then
-            echo "::error::The notes for $TAG link to Bitbucket or Jira, which must not be published."
+          # The release config keeps internal hosts (INTERNAL_HOST in release.config.mjs) out of new
+          # changelog sections; an older section can still have them, and a release is public.
+          # Keep this pattern the same as INTERNAL_HOST.
+          if grep -qiE 'bitbucket\.org|atlassian\.net|\b(beta|dev|test)\.gopay\.com\b' "$notes"; then
+            echo "::error::The notes for $TAG link to Bitbucket, Jira or an internal GoPay host, which must not be published."
             exit 1
           fi
 

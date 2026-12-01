@@ -77,8 +77,8 @@ QR and bank-transfer payments are not charged: show `get_qr_payment_info()` and 
 
 ### Refunds and recurrences are resources of their own
 
-- A refund has its own id and state. `refund_payment()` returns it as `REQUESTED`;
-  `await_refund_state()` waits until it settles.
+- A refund has its own id and state. `refund_payment()` returns it as `REQUESTED` for a card
+  and as `SUCCESS` for any other payment method; `await_refund_state()` waits until it settles.
 - A recurrence is created against the eshop, not on top of an existing payment:
   `create_recurrence(goid, …)` stores the template, `start_recurrence()` creates the first
   payment, `create_next_payment()` the following ones.

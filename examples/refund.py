@@ -13,7 +13,7 @@ payment_id = sys.argv[1]
 
 with sandbox_client() as client:
     refund = client.refund_payment(payment_id, {"amount": 50})
-    print("refund", refund["id"], refund["state"])  # REQUESTED: accepted, not settled
+    print("refund", refund["id"], refund["state"])  # card: REQUESTED, others: SUCCESS
 
     settled = client.await_refund_state(refund["id"], timeout=120)
     print("refund", settled["id"], settled["state"])  # SUCCESS or FAILED — both are returned

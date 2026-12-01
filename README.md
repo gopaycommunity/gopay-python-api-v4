@@ -378,7 +378,9 @@ operation yet (see [MIGRATION.md](MIGRATION.md)).
 | `get_refund(refund_id)` | `GET /refunds/{refund_id}` |
 | `await_refund_state(refund_id, ...)` | polls until `SUCCESS` or `FAILED` |
 
-A refund comes back `REQUESTED` — accepted, not settled. `await_refund_state()` returns
+A card refund comes back `REQUESTED` — accepted, not settled. A refund of any other payment
+method settles at once and comes back `SUCCESS`. A payment has one `REQUESTED` refund at a time:
+another refund issued before it finishes is rejected with `409`. `await_refund_state()` returns
 `FAILED` rather than raising it: it is an outcome to inspect.
 
 ### Payment links
