@@ -1,3 +1,10 @@
+## [1.1.1](https://github.com/gopaycommunity/gopay-python-api-v4/compare/1.1.0...1.1.1) (2026-12-02)
+
+### Bug Fixes
+
+* a card refund comes back REQUESTED, any other SUCCESS GPOMA-2869 ([23eb068](https://github.com/gopaycommunity/gopay-python-api-v4/commit/23eb068d7b1d2dac9f6fa2194880e2f70462d08e))
+* update api from next spec GPOMA-2869 ([613b5b9](https://github.com/gopaycommunity/gopay-python-api-v4/commit/613b5b9ac077be868a6fdbb19a18ff2d6bbdc38f))
+
 ## [1.1.0](https://github.com/gopaycommunity/gopay-python-api-v4/compare/1.0.0...1.1.0) (2026-11-25)
 
 ### Features
